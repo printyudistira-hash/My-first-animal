@@ -65,10 +65,32 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Prepare APK file
+      - name: Align & sign APK with v1+v2+v3 for max Android compatibility
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk KenzoMiniZoo-debug.apk
-          ls -lh KenzoMiniZoo-debug.apk
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT_DIR="$(ls -d "$SDK_DIR"/build-tools/* 2>/dev/null | sort -V | tail -n 1)"
+          echo "Using build-tools: $BT_DIR"
+          RAW_APK="app/build/outputs/apk/debug/app-debug.apk"
+          ALIGNED_APK="KenzoMiniZoo-aligned.apk"
+          FINAL_APK="KenzoMiniZoo-debug.apk"
+          if [ -n "$BT_DIR" ] && [ -x "$BT_DIR/zipalign" ] && [ -x "$BT_DIR/apksigner" ]; then
+            "$BT_DIR/zipalign" -f -P 16 4 "$RAW_APK" "$ALIGNED_APK"
+            "$BT_DIR/apksigner" sign \
+              --ks debug.keystore \
+              --ks-key-alias androiddebugkey \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "$FINAL_APK" \
+              "$ALIGNED_APK"
+            rm -f "$ALIGNED_APK"
+            "$BT_DIR/apksigner" verify --verbose "$FINAL_APK"
+          else
+            cp "$RAW_APK" "$FINAL_APK"
+          fi
+          ls -lh "$FINAL_APK"
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
