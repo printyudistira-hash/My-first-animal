@@ -1,0 +1,6 @@
+{
+  "name": "My First Animals",
+  "description": "Aplikasi edukasi interaktif untuk anak usia 1–3 tahun mengenal nama, bentuk, suara, dan gerakan 20 hewan lucu dengan animasi berlapis dan suara bahasa Indonesia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
